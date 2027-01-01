@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>REVE: Region-Aware Velocity Extrapolation for Accelerated Image Editing</title>
+    <meta
+      name="description"
+      content="Explore REVE, a training-free method that accelerates diffusion transformers for instruction-based image editing by 2.54–2.73×. Compare edits, inspect the denoising schedule and explore results across three models."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="REVE: Region-Aware Velocity Extrapolation for Accelerated Image Editing"
+    />
+    <meta
+      property="og:description"
+      content="2.54–2.73× faster diffusion transformer inference for image editing, without additional training or user-provided masks."
+    />
+    <meta property="og:url" content="https://jessie459.github.io/REVE-release/" />
+    <meta property="og:image" content="https://jessie459.github.io/REVE-release/assets/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="REVE with examples of stylization, object addition and text replacement."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="citation_title"
+      content="REVE: Region-Aware Velocity Extrapolation for Accelerated Image Editing"
+    />
+    <meta name="citation_author" content="Jingxuan He" />
+    <meta name="citation_author" content="Siyu Xu" />
+    <meta name="citation_author" content="Yunke Wang" />
+    <meta name="citation_author" content="Chang Xu" />
+    <meta name="citation_arxiv_id" content="2612.07412" />
+    <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.07412" />
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="benchmarks.js"></script>
+    <script defer src="site.js"></script>
+  </head>
+  <body id="top">
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="file" viewBox="0 0 24 24">
+        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7M8 13h8M8 17h6" />
+      </symbol>
+      <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" /></symbol>
+      <symbol id="arxiv" viewBox="0 0 24 24"><path d="m4 2 16 20M19 5 5 19M8 3l11 13m-4-8 3 4" /></symbol>
+      <symbol id="quote" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M3 5h8v8q0 6-7 7v-3q4-1 4-4H3zM14 5h8v8q0 6-7 7v-3q4-1 4-4h-5z"
+        />
+      </symbol>
+      <symbol id="brush" viewBox="0 0 24 24">
+        <path d="m9 13 10-10a1.7 1.7 0 0 1 2 2L12 16M12 16c0 4-4 6-10 5 3-1 2-4 4-6a4 4 0 0 1 6 1Z" />
+      </symbol>
+      <symbol id="add" viewBox="0 0 24 24">
+        <path d="m12 2 9 5v5M12 22l-9-5V7l9-5ZM3 7l9 5 9-5M17 18h6m-3-3v6" />
+      </symbol>
+      <symbol id="text" viewBox="0 0 24 24"><path d="M4 8V4h16v4m-8-4v16m-4 0h8" /></symbol>
+      <symbol id="zoom-icon" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7.5" />
+        <path d="m16 16 6 6M7 10h6" />
+        <path d="M10 7v6" style="display: var(--zoom-plus, block)" />
+      </symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1" />
+      </symbol>
+
+      <symbol id="split" viewBox="0 0 24 24">
+        <path d="M12 2v20M8 5H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4m8-14h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4" />
+      </symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></symbol>
+      <symbol id="forward" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to research</a>
+    <header class="bar">
+      <nav class="wrap" aria-label="Page sections">
+        <a class="brand" href="#top"><img src="assets/mark.svg" width="36" height="32" alt="" />REVE</a>
+        <div class="links" id="nav-links">
+          <a href="#examples">Examples</a><a href="#method">Method</a><a href="#results">Results</a>
+        </div>
+        <a class="cite-link" href="#citation"
+          ><svg class="icon"><use href="#quote" /></svg>Cite</a
+        >
+        <button class="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="nav-links">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="title">
+        <div class="venue">ICLR 2027</div>
+        <h1 id="title">
+          <span>REVE:</span> Region-Aware Velocity Extrapolation<br class="desktop" />
+          for Accelerated Image Editing
+        </h1>
+        <div class="authors">
+          <a href="https://github.com/Jessie459">Jingxuan He</a>
+          <a href="https://siyuxu.com/">Siyu Xu</a>
+          <a href="https://yunke-wang.github.io/">Yunke Wang</a>
+          <a href="https://profiles.sydney.edu.au/c.xu">Chang Xu</a>
+        </div>
+        <p class="affiliation">School of Computer Science, The University of Sydney</p>
+        <div class="resources">
+          <a class="action primary" href="https://arxiv.org/pdf/2612.07412"
+            ><svg class="icon"><use href="#file" /></svg>Paper</a
+          >
+          <a class="action" href="https://arxiv.org/abs/2612.07412"
+            ><svg class="icon"><use href="#arxiv" /></svg>arXiv</a
+          >
+          <a class="action" href="https://github.com/Jessie459/REVE-release"
+            ><svg class="icon"><use href="#code" /></svg>Code</a
+          >
+        </div>
+        <p class="claim">
+          <strong>2.54–2.73×</strong> faster diffusion transformer inference for image editing<br
+            class="desktop"
+          />
+          without additional training or user-provided masks.
+        </p>
+      </section>
+
+      <section id="examples" class="wrap examples" aria-label="Interactive comparison of editing results">
+        <div class="toolbar">
+          <div class="tasks" role="group" aria-label="Editing task">
+            <button data-scene="camel" aria-pressed="true">
+              <svg class="icon"><use href="#add" /></svg>Object addition
+            </button>
+            <button data-scene="type" aria-pressed="false">
+              <svg class="icon"><use href="#text" /></svg>Text edit
+            </button>
+            <button data-scene="zebra" aria-pressed="false">
+              <svg class="icon"><use href="#brush" /></svg>Stylization
+            </button>
+          </div>
+          <div class="tools">
+            <label class="select"
+              ><select id="model" aria-label="Image editing model">
+                <option value="step">Step1X-Edit</option>
+                <option value="boogu">Boogu-Image</option></select
+              ><svg class="icon"><use href="#chevron" /></svg
+            ></label>
+            <button class="tool" id="zoom" aria-pressed="false">
+              <svg class="icon"><use href="#zoom-icon" /></svg><span>Zoom in</span>
+            </button>
+            <button class="tool" id="compare">
+              <svg class="icon"><use href="#split" /></svg>Compare
+            </button>
+          </div>
+        </div>
+        <div class="images" id="images">
+          <figure>
+            <button class="photo" aria-label="Inspect the input and REVE">
+              <img
+                src="assets/examples/camel/source.webp"
+                alt="Palm trees in the desert"
+                width="640"
+                height="640"
+                fetchpriority="high"
+              />
+            </button>
+            <figcaption><strong>Input image</strong></figcaption>
+          </figure>
+          <figure>
+            <button class="photo" aria-label="Inspect the unaccelerated output and REVE">
+              <img
+                src="assets/examples/camel/base.webp"
+                alt="Step1X-Edit, Unaccelerated output showing a camel added in front of the palm trees"
+                width="640"
+                height="640"
+                fetchpriority="high"
+              />
+            </button>
+            <figcaption>
+              <strong>Unaccelerated</strong><small>79.03 s <span>1.00×</span></small>
+            </figcaption>
+          </figure>
+          <figure>
+            <button class="photo" aria-label="Inspect the comparison method and REVE">
+              <img
+                src="assets/examples/camel/taylor.webp"
+                alt="TaylorSeer output showing a camel with an extra head"
+                width="640"
+                height="640"
+              />
+            </button>
+            <figcaption>
+              <label class="select inline"
+                ><select id="alternative" aria-label="Other acceleration method">
+                  <option value="taylor">TaylorSeer</option></select
+                ><svg class="icon"><use href="#chevron" /></svg></label
+              ><small>29.50 s <span>2.68×</span></small>
+            </figcaption>
+          </figure>
+          <figure>
+            <button class="photo" aria-label="Inspect REVE at full resolution">
+              <img
+                src="assets/examples/camel/reve.webp"
+                alt="Step1X-Edit, REVE output showing a camel added in front of the palm trees"
+                width="640"
+                height="640"
+              />
+            </button>
+            <figcaption>
+              <strong class="green">REVE</strong><small>28.93 s <span class="green">2.73×</span></small>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="example-info" aria-live="polite">
+          <p class="instruction" id="prompt">
+            “Add a camel walking in front of the palm trees in the desert landscape.”
+          </p>
+          <p class="note" id="timing">Mean DiT time per image on GIE-Bench · Step1X-Edit · RTX 4090 (48 GB)</p>
+        </div>
+        <noscript
+          >Enable JavaScript for other examples, the interactive schedule and benchmark filters. The paper
+          contains the complete comparisons.</noscript
+        >
+      </section>
+
+      <section class="band" id="method">
+        <div class="wrap">
+          <div class="intro">
+            <p class="eyebrow">Motivation</p>
+            <h2>Which details should change?</h2>
+            <p>
+              Consider replacing a pizza with a croissant. The model needs to draw the pastry’s thin layers
+              while keeping the wooden board intact. Skipping expensive model evaluations makes it harder to
+              do both.
+            </p>
+          </div>
+          <div class="ablation">
+            <figure>
+              <img loading="lazy" src="assets/method/pizza.webp" alt="Pizza on a wooden board" />
+              <figcaption>
+                <strong>Input image</strong>
+                <p>“Replace the pizza with a croissant.”</p>
+              </figcaption>
+            </figure>
+            <figure>
+              <img loading="lazy" src="assets/method/reuse.webp" alt="Croissant with a smooth surface" />
+              <figcaption>
+                <strong>Reuse everywhere</strong>
+                <p>The board stays intact, but the pastry loses texture.</p>
+              </figcaption>
+            </figure>
+            <figure>
+              <img
+                loading="lazy"
+                src="assets/method/extrapolate.webp"
+                alt="Textured croissant with artifacts on the board"
+              />
+              <figcaption>
+                <strong>Extrapolate everywhere</strong>
+                <p>The layers reappear, along with artifacts on the board.</p>
+              </figcaption>
+            </figure>
+            <figure>
+              <img
+                loading="lazy"
+                src="assets/method/reve.webp"
+                alt="A detailed croissant and a clean wooden board"
+              />
+              <figcaption>
+                <strong class="green">REVE</strong>
+                <p>Extrapolate in the edit region and reuse elsewhere.</p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap section" id="schedule">
+        <div class="intro">
+          <p class="eyebrow">Method</p>
+          <h2>How REVE works</h2>
+          <p>
+            In standard denoising, a diffusion transformer (DiT) predicts a velocity at every step to guide
+            the image toward the requested edit. REVE uses these predictions to locate the edit and decide
+            where to reuse previous work.
+          </p>
+        </div>
+        <div class="method-pair">
+          <div class="mask-panel">
+            <div class="mask-grid">
+              <figure>
+                <img loading="lazy" src="assets/method/source.webp" alt="Child holding a glowing crystal" />
+                <figcaption>Input</figcaption>
+              </figure>
+              <figure>
+                <img
+                  loading="lazy"
+                  src="assets/method/region.webp"
+                  alt="The region around the crystal is highlighted"
+                />
+                <figcaption>Edit region</figcaption>
+              </figure>
+              <figure>
+                <img
+                  loading="lazy"
+                  src="assets/method/output.webp"
+                  alt="The child now holds a luminous box"
+                />
+                <figcaption>REVE</figcaption>
+              </figure>
+            </div>
+            <p class="instruction">“Swap the crystal in the child’s hand for a glowing square box.”</p>
+          </div>
+          <div class="method-copy">
+            <h3>Finding the edit region</h3>
+            <p>
+              REVE compares the predicted velocity at each image token with the velocity that would restore
+              the input. Low agreement identifies regions to edit, without a user-provided mask.
+            </p>
+            <p>
+              REVE computes this partition at steps 6 and 16. Global edits leave fewer tokens to skip, so
+              spatial acceleration helps less.
+            </p>
+          </div>
+        </div>
+        <div class="schedule">
+          <div class="schedule-head">
+            <div>
+              <h3>28 denoising steps</h3>
+              <p class="note">Select a step to inspect the computation.</p>
+            </div>
+            <div class="steppers">
+              <button id="prev" class="tool" aria-label="Previous step">
+                <svg class="icon"><use href="#back" /></svg>
+              </button>
+              <button id="play" class="tool">Play</button>
+              <button id="next" class="tool" aria-label="Next step">
+                <svg class="icon"><use href="#forward" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="steps" role="group" aria-label="Denoising steps"></div>
+          <div class="legend">
+            <span class="full">9 full-image</span><span class="edit">4 edit-region</span
+            ><span class="skip-step">15 skipped</span>
+          </div>
+          <div class="step-info" aria-live="polite">
+            <div>
+              <p class="eyebrow" id="step-id"></p>
+              <h4 id="step-name"></h4>
+            </div>
+            <p id="step-detail"></p>
+          </div>
+          <p class="schedule-summary">
+            At skipped steps, REVE gives extrapolation more weight as denoising progresses, helping recover
+            fine detail. With classifier-free guidance, each evaluated step requires two DiT calls. REVE
+            reduces the total from <strong>56 to 26 calls</strong>, including eight that evaluate only the
+            edit region.
+          </p>
+        </div>
+        <details class="more framework">
+          <summary>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M3 12h18M10 4v16" />
+            </svg>
+            View the full framework
+            <svg class="icon" aria-hidden="true"><use href="#chevron" /></svg>
+          </summary>
+          <div class="framework-intro" id="framework">
+            <p>
+              REVE updates the entire image at all 28 denoising steps. It saves computation by choosing
+              <strong>when to run the DiT</strong> and <strong>which image tokens to process</strong>.
+            </p>
+            <a href="assets/method/framework.png" target="_blank" rel="noopener">Full-size diagram ↗</a>
+          </div>
+          <div class="framework-panels">
+            <figure>
+              <div class="diagram-panel diagram-full">
+                <img loading="lazy" src="assets/method/framework.png" width="1800" height="958"
+                  alt="Full-image evaluation with the reference image, noisy image and instruction as inputs." />
+              </div>
+              <figcaption>
+                <h3><span>Full-image evaluation</span> Steps 1–6, 16, 27 and 28</h3>
+                <p>
+                  Given the reference image and the instruction, the DiT predicts a velocity for each
+                  noisy image token. REVE saves these velocities and caches attention keys and values
+                  for both images.
+                </p>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="diagram-panel diagram-partition">
+                <img loading="lazy" src="assets/method/framework.png" width="1800" height="958"
+                  alt="Region partitioning. Low velocity agreement identifies the edit region in orange." />
+              </div>
+              <figcaption>
+                <h3><span>Region partitioning</span> Steps 6 and 16</h3>
+                <p>
+                  REVE compares each token’s predicted velocity with the velocity that would return it
+                  to its reference value along a straight path. Low agreement signals a likely edit.
+                  Tokens with agreement scores below <strong>0.82</strong> form the initial edit mask.
+                </p>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="diagram-panel diagram-spatial">
+                <img loading="lazy" src="assets/method/framework.png" width="1800" height="958"
+                  alt="Spatial acceleration. Cached keys and values preserve context from the omitted tokens." />
+              </div>
+              <figcaption>
+                <h3><span>Spatial acceleration</span> Steps 9, 12, 20 and 24</h3>
+                <p>
+                  The DiT processes only the instruction and the edit tokens. Cached keys and values
+                  let these tokens attend to the entire scene. Outside the mask, REVE reuses velocities
+                  from the last full-image evaluation.
+                </p>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="diagram-panel diagram-temporal">
+                <img loading="lazy" src="assets/method/framework.png" width="1800" height="958"
+                  alt="Temporal acceleration. Two previous predictions determine the extrapolation direction, and the weight increases as denoising progresses." />
+              </div>
+              <figcaption>
+                <h3><span>Temporal acceleration</span> 15 steps without a DiT evaluation</h3>
+                <p>
+                  Inside the mask, REVE uses the two most recent DiT predictions to estimate how each
+                  token’s velocity changes over time. REVE scales the extrapolated change by
+                  <span class="weight">α(t) = (1 − t)<sup>0.5</sup></span> and adds it to the latest
+                  prediction. As <i>t</i> falls from 1 to 0, this weight increases, helping recover fine textures.
+                  Outside the mask, REVE reuses the last prediction.
+                </p>
+              </figcaption>
+            </figure>
+          </div>
+          <aside class="framework-example" aria-labelledby="example-title">
+            <img loading="lazy" src="assets/method/reve.webp" width="112" height="112" alt="" />
+            <div>
+              <h3 id="example-title">Step 10 in the croissant example</h3>
+              <p>
+                To refine the croissant’s layers, REVE <strong>extrapolates</strong> velocities from
+                the predictions at steps 6 and 9. To preserve the wooden board, it <strong>reuses</strong>
+                the velocities from step 6, the last full-image evaluation. Both regions update without
+                a new DiT call.
+              </p>
+            </div>
+          </aside>
+        </details>
+      </section>
+
+      <section class="band" id="results">
+        <div class="wrap">
+          <div class="intro">
+            <p class="eyebrow">Results</p>
+            <h2>Editing quality and speed</h2>
+            <p>
+              Across three models and two benchmarks, REVE achieves the highest semantic consistency and
+              perceptual quality among the acceleration methods compared in the paper.
+            </p>
+          </div>
+          <div class="results-top">
+            <div class="segmented" role="group" aria-label="Benchmark">
+              <button data-bench="gedit" aria-pressed="true">GEdit-Bench</button
+              ><button data-bench="gie" aria-pressed="false">GIE-Bench</button>
+            </div>
+            <label class="select"
+              ><select id="table-model" aria-label="Model for benchmark results">
+                <option value="step">Step1X-Edit</option>
+                <option value="boogu">Boogu-Image-0.1-Edit</option>
+                <option value="longcat">LongCat-Image-Edit</option></select
+              ><svg class="icon"><use href="#chevron" /></svg
+            ></label>
+          </div>
+          <div
+            class="results-table"
+            role="region"
+            aria-label="Benchmark results, scroll horizontally to view all metrics"
+            tabindex="0"
+          >
+            <table>
+              <caption class="sr-only" id="table-caption"></caption>
+              <thead>
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Speedup ↑</th>
+                  <th scope="col">DiT (s) ↓</th>
+                  <th scope="col">SC ↑</th>
+                  <th scope="col">PQ ↑</th>
+                  <th scope="col">DF ↓</th>
+                  <th scope="col">PSNR ↑</th>
+                  <th scope="col">SSIM ↑</th>
+                  <th scope="col">LPIPS ↓</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p class="scroll-note">Scroll across the table for all six quality metrics →</p>
+          <p class="note" id="hardware" aria-live="polite"></p>
+          <figure class="curves">
+            <h3>How does quality change with speed?</h3>
+            <p>
+              On a separate 330-image subset of GEdit-Bench, we varied the number of edit-region evaluations
+              for Step1X-Edit. REVE stays closer to the unaccelerated output than RegionE across the tested
+              speedups, with lower DF and LPIPS.
+            </p>
+            <div tabindex="0" role="region" aria-label="Scrollable plots of quality against speedup">
+              <a href="assets/quality-latency.png" target="_blank" rel="noopener"
+                ><img
+                  loading="lazy"
+                  src="assets/quality-latency.png"
+                  alt="Step1X-Edit quality versus speedup. As speed increases, REVE preserves perceptual quality and detail more consistently than RegionE. Open the plots at full size."
+              /></a>
+            </div>
+            <figcaption class="note">
+              Outlined markers show the default settings. The dashed line shows the effect of reducing the
+              number of sampling steps.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="closer-look" class="wrap section gallery" aria-labelledby="gallery-title">
+        <div class="gallery-top" id="gallery">
+          <div>
+            <p class="eyebrow">GEdit-Bench</p>
+            <h2 id="gallery-title">A closer look</h2>
+          </div>
+          <div class="gallery-tools">
+            <button class="tool" id="gallery-toggle" aria-controls="gallery-grid">Show inputs</button>
+            <label class="select">
+              <select id="gallery-model" aria-label="Model for additional examples">
+                <option value="step1x">Step1X-Edit</option>
+                <option value="boogu">Boogu-Image-0.1-Edit</option>
+              </select>
+              <svg class="icon"><use href="#chevron" /></svg>
+            </label>
+          </div>
+        </div>
+        <p class="sub" id="gallery-caption" aria-live="polite">
+          Drag to compare the unaccelerated output (left) with REVE (right).
+        </p>
+        <div class="gallery-grid" id="gallery-grid">
+          <figure data-example="forest" data-start="39">
+            <img
+              class="gallery-input"
+              loading="lazy"
+              src="assets/gallery/forest-input.webp"
+              alt="A brown bear sitting on bare ground beside a rock"
+            />
+            <figcaption>“Adjust the background to a forest.”</figcaption>
+          </figure>
+          <figure data-example="jade" data-start="46">
+            <img
+              class="gallery-input"
+              loading="lazy"
+              src="assets/gallery/jade-input.webp"
+              alt="A hand holding a vanilla soft serve cone"
+            />
+            <figcaption>“Sculpt the ice cream from jade.”</figcaption>
+          </figure>
+          <figure data-example="parrot" data-start="39">
+            <img
+              class="gallery-input"
+              loading="lazy"
+              src="assets/gallery/parrot-input.webp"
+              alt="A bald eagle perched on a treetop against a blue sky"
+            />
+            <figcaption>“Replace the eagle with a parrot.”</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="narrow section" id="citation">
+        <h2>Citation</h2>
+        <div class="codebox">
+          <div class="code-head">
+            <strong>BibTeX</strong
+            ><button class="copy" data-copy="bib">
+              <svg class="icon"><use href="#copy" /></svg><span>Copy</span>
+            </button>
+          </div>
+          <pre><code id="bib">@misc{he2026reve,
+  title         = {{REVE}: Region-Aware Velocity Extrapolation for Accelerated Image Editing},
+  author        = {Jingxuan He and Siyu Xu and Yunke Wang and Chang Xu},
+  year          = {2026},
+  eprint        = {2612.07412},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.07412}
+}</code></pre>
+        </div>
+        <p class="sr-only" role="status" id="copy-status"></p>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#top"><img src="assets/mark.svg" width="31" height="28" alt="" />REVE</a
+      ><span>The University of Sydney</span><a href="#top">Back to top ↑</a>
+    </footer>
+    <dialog id="inspector" aria-labelledby="inspector-title">
+      <div class="dialog-top">
+        <h3 id="inspector-title">Compare with REVE</h3>
+        <button class="tool" id="dismiss" aria-label="Close comparison">
+          <svg class="icon"><use href="#close" /></svg>
+        </button>
+      </div>
+      <div class="dialog-tools">
+        <label class="select"
+          ><select id="reference" aria-label="Left side of comparison"></select
+          ><svg class="icon"><use href="#chevron" /></svg
+        ></label>
+        <button class="tool" id="detail" aria-pressed="false">Zoom in</button>
+      </div>
+      <div id="inspector-image"></div>
+      <p class="note">
+        Drag the divider or use the arrow keys.
+        <a id="original" target="_blank" rel="noopener">Open REVE at full size ↗</a>
+      </p>
+    </dialog>
+    <template id="split-template">
+      <div class="split">
+        <div class="layer"><img alt="" loading="lazy" /></div>
+        <div class="layer left"><img alt="" loading="lazy" /></div>
+        <div class="badges" aria-hidden="true"><span>Unaccelerated</span><span>REVE</span></div>
+        <div class="divider">
+          <span
+            ><svg class="icon"><use href="#back" /></svg><svg class="icon"><use href="#forward" /></svg
+          ></span>
+        </div>
+        <input type="range" min="0" max="100" value="50" aria-label="Share shown on the left" />
+      </div>
+    </template>
+  </body>
+</html>
