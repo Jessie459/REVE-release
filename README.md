@@ -7,6 +7,7 @@
 Jingxuan He, Siyu Xu, Yunke Wang, Chang Xu
 
 [![arXiv](https://img.shields.io/badge/arXiv-2612.07412-b31b1b.svg)](https://arxiv.org/abs/2612.07412)
+[![Project Page](https://img.shields.io/badge/REVE-Project%20Page-007969.svg)](https://jessie459.github.io/REVE-release/)
 
 </div>
 
